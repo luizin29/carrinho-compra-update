@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model products {
+  id          BigInt  @id @default(autoincrement())
+  name        String
+  price       Decimal @db.Decimal
+  image       String?
+  description String?
+  category    String?
+  quantity    Int     @default(0)
+}
+
+model CartItem {
+  id            Int      @id @default(autoincrement())
+  sessionId     String   @map("session_id") @db.Uuid
+  productId     Int?     @map("product_id")
+  name          String
+  description   String?
+  price         Decimal  @db.Decimal(10, 2)
+  originalPrice Decimal? @map("original_price") @db.Decimal(10, 2)
+  image         String
+  quantity      Int      @default(1)
+  selected      Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id            Int      @id @default(autoincrement())
+  sessionId     String   @map("session_id") @db.Uuid
+  productId     Int?     @map("product_id")
+  name          String
+  description   String?
+  price         Decimal  @db.Decimal(10, 2)
+  originalPrice Decimal? @map("original_price") @db.Decimal(10, 2)
+  image         String
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@unique([sessionId, productId])
+  @@map("wishlist_items")
+}
+
+model Coupon {
+  id            Int       @id @default(autoincrement())
+  code          String    @unique
+  discountType  String    @map("discount_type")
+  discountValue Decimal   @map("discount_value") @db.Decimal(10, 2)
+  minOrderValue Decimal?  @map("min_order_value") @db.Decimal(10, 2)
+  maxUses       Int?      @map("max_uses")
+  usedCount     Int       @default(0) @map("used_count")
+  expiresAt     DateTime? @map("expires_at")
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@map("coupons")
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  sessionId     String      @map("session_id") @db.Uuid
+  status        String      @default("pending")
+  subtotal      Decimal     @db.Decimal(10, 2)
+  deliveryFee   Decimal     @map("delivery_fee") @db.Decimal(10, 2)
+  discount      Decimal     @default(0) @db.Decimal(10, 2)
+  total         Decimal     @db.Decimal(10, 2)
+  couponCode    String?     @map("coupon_code")
+  fullName      String      @map("full_name")
+  email         String
+  phone         String?
+  address       String
+  city          String
+  state         String
+  zipCode       String      @map("zip_code")
+  paymentMethod String      @map("payment_method")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  items         OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int     @map("order_id")
+  productId Int?    @map("product_id")
+  name      String
+  price     Decimal @db.Decimal(10, 2)
+  quantity  Int
+  image     String
+  order     Order   @relation(fields: [orderId], references: [id])
+
+  @@map("order_items")
+}
